@@ -1,6 +1,6 @@
 import {Injectable} from '@angular/core';
 import {environment} from '../../../environments/environment';
-import {HttpClient, HttpErrorResponse, HttpResponse} from '@angular/common/http';
+import {HttpClient, HttpErrorResponse, HttpParams, HttpResponse} from '@angular/common/http';
 import {Observable, throwError} from 'rxjs';
 import {catchError} from 'rxjs/operators';
 import {DictionaryEntry} from '../model/DictionaryEntry';
@@ -74,8 +74,12 @@ export class VocabularyService {
     return this.http.post<void>(`${this.host}/vocabulary/flashcards`, flashcard, {observe: 'response'});
   }
 
-  getTranslation(word: string, context: string): Observable<Translation[]> {
-    return this.http.get<Translation[]>(`${this.host}/vocabulary/flashcards/translations?word=${word}&context=${context}`);
+  getTranslation(word: string, context: string, partOfSpeech?: string): Observable<Translation[]> {
+    let params = new HttpParams().set('word', word).set('context', context);
+    if (partOfSpeech) {
+      params = params.set('partOfSpeech', partOfSpeech);
+    }
+    return this.http.get<Translation[]>(`${this.host}/vocabulary/flashcards/translations`, {params});
   }
 
   getDecks(): Observable<Deck[]> {
