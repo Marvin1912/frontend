@@ -53,7 +53,7 @@ export class VocabularyService {
   }
 
   getWord(word: string): Observable<DictionaryEntry[]> {
-    return this.http.get<DictionaryEntry[]>(`${this.host}/vocabulary/words/${word}`).pipe(
+    return this.http.get<DictionaryEntry[]>(`${this.host}/vocabulary/words`, {params: new HttpParams().set('word', word)}).pipe(
         catchError((error: HttpErrorResponse) => this.handleDictionaryError(error, word))
     );
   }
