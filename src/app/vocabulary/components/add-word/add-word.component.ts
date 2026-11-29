@@ -426,7 +426,7 @@ export class AddWordComponent implements OnInit {
 
     this.translation.set('');
     this.isTranslating.set(true);
-    this.vocabularyService.getTranslation(word, context)
+    this.vocabularyService.getTranslation(word, context, this.partOfSpeech || undefined)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: response => {
