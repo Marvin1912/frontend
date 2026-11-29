@@ -121,8 +121,16 @@ mat-spinner {
   --ui-input-border: color-mix(in srgb, var(--c-e) 55%, transparent);
 }
 
-.translation-result {
+.translation-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
   margin-top: var(--ui-space-4);
+}
+
+.translation-result {
+  flex: 1;
+  min-width: 0;
   color: var(--text);
   font-size: var(--ui-text-md);
   white-space: pre-line;
