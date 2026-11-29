@@ -139,18 +139,18 @@
           </form>
 
           @if (translation()) {
-            <div class="ui-alert ui-alert--info translation-result" role="status">{{ translation() }}</div>
-            @if (canApplyTranslation()) {
+            <div class="translation-row">
+              <div class="ui-alert ui-alert--info translation-result" role="status">{{ translation() }}</div>
               <button
                   type="button"
-                  class="ui-btn ui-btn--amber apply-translation"
-                  aria-label="Übersetzung als Back übernehmen"
+                  class="ui-btn-icon ui-btn--amber copy-translation"
+                  aria-label="Übersetzung ins Back-Feld übernehmen"
+                  title="Übersetzung ins Back-Feld übernehmen"
                   (click)="applyTranslationToBack()"
               >
-                <mat-icon aria-hidden="true">arrow_downward</mat-icon>
-                <span>Als Back übernehmen</span>
+                <mat-icon aria-hidden="true">content_copy</mat-icon>
               </button>
-            }
+            </div>
           }
         </div>
       </section>

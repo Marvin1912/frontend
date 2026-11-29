@@ -9,7 +9,7 @@ describe('AddWordComponent translation to back', () => {
   let fixture: ComponentFixture<AddWordComponent>;
   let service: VocabularyService;
 
-  const BUTTON_SELECTOR = 'button.apply-translation';
+  const BUTTON_SELECTOR = 'button.copy-translation';
 
   function translate(text: string): void {
     vi.spyOn(service, 'getTranslation').mockReturnValue(of([{text}]));
@@ -31,57 +31,61 @@ describe('AddWordComponent translation to back', () => {
     fixture.detectChanges();
   });
 
-  it('fills back automatically when back is empty', () => {
+  it('does not fill back automatically when back is empty', () => {
     translate('einreichen');
 
     const back = component.wordForm.get('back')!;
-    expect(back.value).toBe('einreichen');
-    expect(back.dirty).toBe(true);
-    expect(back.touched).toBe(true);
-    expect(component.back).toBe('einreichen');
-    expect(button()).toBeNull();
+    expect(back.value).toBeFalsy();
+    expect(back.dirty).toBe(false);
+    expect(component.back).not.toBe('einreichen');
+    expect(button()).not.toBeNull();
   });
 
-  it('fills back automatically when back is only whitespace', () => {
-    component.wordForm.get('back')!.setValue('   ');
-
-    translate('einreichen');
-
-    expect(component.wordForm.get('back')!.value).toBe('einreichen');
-  });
-
-  it('does not overwrite a filled back and offers a button', () => {
+  it('does not change a filled back after translation', () => {
     component.wordForm.get('back')!.setValue('ablegen');
 
     translate('einreichen');
 
     expect(component.wordForm.get('back')!.value).toBe('ablegen');
-    const btn = button();
-    expect(btn).not.toBeNull();
-    expect(btn!.getAttribute('aria-label')).toBeTruthy();
   });
 
-  it('overwrites back when the button is clicked and hides it afterwards', () => {
+  it('renders the copy button to the right of the translation result', () => {
+    translate('einreichen');
+
+    const btn = button()!;
+    const result: HTMLElement = fixture.nativeElement.querySelector('.translation-result');
+    expect(btn.getAttribute('type')).toBe('button');
+    expect(btn.getAttribute('aria-label')).toBe('Übersetzung ins Back-Feld übernehmen');
+    expect(btn.getAttribute('title')).toBe('Übersetzung ins Back-Feld übernehmen');
+    expect(btn.querySelector('mat-icon')!.textContent!.trim()).toBe('content_copy');
+    expect(btn.parentElement).toBe(result.parentElement);
+    expect(result.nextElementSibling).toBe(btn);
+  });
+
+  it('copies the translation into back on click and overwrites existing content', () => {
     component.wordForm.get('back')!.setValue('ablegen');
     translate('einreichen');
 
     button()!.click();
     fixture.detectChanges();
 
-    expect(component.wordForm.get('back')!.value).toBe('einreichen');
+    const back = component.wordForm.get('back')!;
+    expect(back.value).toBe('einreichen');
+    expect(back.dirty).toBe(true);
+    expect(back.touched).toBe(true);
     expect(component.back).toBe('einreichen');
-    expect(button()).toBeNull();
+    expect(button()).not.toBeNull();
   });
 
-  it('hides the button when back equals the translation', () => {
+  it('shows the button even when back equals the translation', () => {
     component.wordForm.get('back')!.setValue('einreichen');
 
     translate('einreichen');
 
-    expect(button()).toBeNull();
+    expect(button()).not.toBeNull();
   });
 
-  it('does not touch back when no translation is returned', () => {
+  it('does not touch back and shows no button when no translation is returned', () => {
     component.wordForm.get('back')!.setValue('ablegen');
     vi.spyOn(service, 'getTranslation').mockReturnValue(of([]));
     component.wordFormTranslation.patchValue({word: 'file', context: 'ctx'});
