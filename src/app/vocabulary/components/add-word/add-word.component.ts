@@ -432,6 +432,7 @@ export class AddWordComponent implements OnInit {
         next: response => {
           if (response && response.length > 0) {
             this.translation.set(response[0].text);
+            this.fillBackIfEmpty(response[0].text);
           }
           this.isTranslating.set(false);
         },
@@ -440,6 +441,31 @@ export class AddWordComponent implements OnInit {
           this.isTranslating.set(false);
         }
       });
+  }
+
+  public canApplyTranslation(): boolean {
+    const translation = this.translation();
+    const back: string | null | undefined = this.wordForm.get('back')?.value;
+    return !!translation && translation !== back;
+  }
+
+  public applyTranslationToBack(): void {
+    this.setBack(this.translation());
+  }
+
+  private fillBackIfEmpty(translation: string): void {
+    const back: string | null | undefined = this.wordForm.get('back')?.value;
+    if (!back || back.trim() === '') {
+      this.setBack(translation);
+    }
+  }
+
+  private setBack(value: string): void {
+    const control = this.wordForm.get('back');
+    control?.setValue(value);
+    control?.markAsDirty();
+    control?.markAsTouched();
+    this.back = value;
   }
 
   private showSnackBar(message: string, duration: number): void {

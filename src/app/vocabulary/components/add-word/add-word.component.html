@@ -140,6 +140,17 @@
 
           @if (translation()) {
             <div class="ui-alert ui-alert--info translation-result" role="status">{{ translation() }}</div>
+            @if (canApplyTranslation()) {
+              <button
+                  type="button"
+                  class="ui-btn ui-btn--amber apply-translation"
+                  aria-label="Übersetzung als Back übernehmen"
+                  (click)="applyTranslationToBack()"
+              >
+                <mat-icon aria-hidden="true">arrow_downward</mat-icon>
+                <span>Als Back übernehmen</span>
+              </button>
+            }
           }
         </div>
       </section>
