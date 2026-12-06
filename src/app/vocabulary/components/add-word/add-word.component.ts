@@ -18,6 +18,9 @@ import {Flashcard} from '../../model/Flashcard';
 import {ActivatedRoute} from '@angular/router';
 import {MatSnackBar} from '@angular/material/snack-bar';
 import {NgClass} from '@angular/common';
+import {MatAutocomplete, MatAutocompleteSelectedEvent, MatAutocompleteTrigger} from '@angular/material/autocomplete';
+import {MatOption} from '@angular/material/core';
+import {WordSuggestion} from '../../model/WordSuggestion';
 import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
 import {
   DictionaryApiError,
@@ -28,10 +31,12 @@ import {
   WordNotFoundError
 } from '../../model/dictionary-error.model';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {EMPTY, Subject} from 'rxjs';
+import {EMPTY, of, Subject} from 'rxjs';
 import {catchError, debounceTime, distinctUntilChanged, map, switchMap} from 'rxjs/operators';
 
 const DEFAULT_DECK = 1;
+const SUGGESTION_DEBOUNCE_MS = 150;
+const SUGGESTION_MIN_LENGTH = 2;
 const ARTICLE_PATTERN = /^(?:a|an) [a-z]+/i;
 const VERB_PATTERN = /^to [a-z]+/i;
 const WORD_PATTERN = /^(?:(to|a|an)\s)?([A-Za-z! ]+)(?:\s(sth\.|sb\.|sb\.\/sth\.))?$/i;
@@ -78,7 +83,10 @@ function validateWordPrefix(
     MatIcon,
     ReactiveFormsModule,
     NgClass,
-    MatProgressSpinnerModule
+    MatProgressSpinnerModule,
+    MatAutocomplete,
+    MatAutocompleteTrigger,
+    MatOption
   ],
   templateUrl: './add-word.component.html',
   styleUrl: './add-word.component.css',
@@ -86,7 +94,10 @@ function validateWordPrefix(
   standalone: true
 })
 export class AddWordComponent implements OnInit {
-  public word: string = '';
+  public readonly searchControl: FormControl<string | null> = new FormControl<string | null>('');
+  public suggestions: WritableSignal<WordSuggestion[]> = signal([]);
+  public suggestedArticle: 'a' | 'an' | null = null;
+  private selectedViaOption = false;
   public wordToShow: string = '';
   public partOfSpeech: string = '';
   public partsOfSpeech: Set<string> = new Set<string>();
@@ -125,7 +136,51 @@ export class AddWordComponent implements OnInit {
     this.initializeForms();
     this.setupFormSubscriptions();
     this.setupWordLookup();
+    this.setupSuggestions();
     this.deck = DEFAULT_DECK;
+  }
+
+  public get word(): string {
+    return this.searchControl.value ?? '';
+  }
+
+  private setupSuggestions(): void {
+    this.searchControl.valueChanges
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        debounceTime(SUGGESTION_DEBOUNCE_MS),
+        map(value => (value ?? '').trim()),
+        distinctUntilChanged(),
+        switchMap(prefix => prefix.length < SUGGESTION_MIN_LENGTH
+          ? of([] as WordSuggestion[])
+          : this.vocabularyService.getSuggestions(prefix)
+            .pipe(catchError(() => of([] as WordSuggestion[]))))
+      )
+      .subscribe(suggestions => this.suggestions.set(suggestions));
+  }
+
+  public onSuggestionSelected(event: MatAutocompleteSelectedEvent): void {
+    const word = event.option.value as string;
+    this.searchControl.setValue(word);
+    // Enter on an option is handled by the selection; the following keyup must not look up again
+    this.selectedViaOption = true;
+    this.getWord(word);
+  }
+
+  public onSearchEnter(): void {
+    if (this.selectedViaOption) {
+      this.selectedViaOption = false;
+      return;
+    }
+    this.getWord(this.word);
+  }
+
+  public onSearchInput(): void {
+    this.selectedViaOption = false;
+  }
+
+  public phonetic(): string | null {
+    return this.wordEntries().find(entry => !!entry.phonetic)?.phonetic ?? null;
   }
 
   private setupWordLookup(): void {
@@ -277,12 +332,14 @@ export class AddWordComponent implements OnInit {
     this.chosenIndex = null;
     this.chosenForContext = [];
     this.description = null;
+    this.suggestedArticle = null;
   }
 
   private handleWordLookupSuccess(res: DictionaryEntry[], word: string): void {
     this.update.set(false);
     this.wordEntries.set(res);
     this.wordToShow = word;
+    this.suggestedArticle = res.find(entry => !!entry.article)?.article ?? null;
     this.partsOfSpeech = this.extractPartsOfSpeech(res);
     this.patchForm(this.deck, word, '', '');
     this.wordFormTranslation.patchValue({'word': word, 'context': ''}, {emitEvent: false});
@@ -335,7 +392,8 @@ export class AddWordComponent implements OnInit {
       maxWidth: 'calc(100vw - 32px)',
       panelClass: 'ui-dialog-pane',
       ariaLabelledBy: 'article-dialog-title',
-      autoFocus: false
+      autoFocus: false,
+      data: {suggestion: this.suggestedArticle}
     });
 
     dialogRef.afterClosed()
