@@ -12,6 +12,7 @@ import {
 } from '@angular/forms';
 import {MatIcon} from '@angular/material/icon';
 import {DictionaryEntry} from '../../model/DictionaryEntry';
+import {DictionaryTranslation} from '../../model/DictionaryTranslation';
 import {ArticleDialogComponent} from '../article-dialog/article-dialog.component';
 import {MatDialog} from '@angular/material/dialog';
 import {Flashcard} from '../../model/Flashcard';
@@ -52,6 +53,14 @@ interface ChosenContextItem {
   index: string;
   text: string;
 }
+
+export interface DictionaryTranslationGroup {
+  senseHint: string | null;
+  translations: DictionaryTranslation[];
+}
+
+const TRANSLATION_SEPARATOR = ', ';
+const GENUS_LABELS: Record<string, string> = {masculine: 'm', feminine: 'f', neuter: 'n'};
 
 function validateWordPrefix(
   partOfSpeechFn: () => string,
@@ -502,6 +511,47 @@ export class AddWordComponent implements OnInit {
 
   public applyTranslationToBack(): void {
     this.setBack(this.translation());
+  }
+
+  public dictionaryTranslationGroups(): DictionaryTranslationGroup[] {
+    const selected = this.partOfSpeech.toLowerCase();
+    const groups = new Map<string | null, DictionaryTranslation[]>();
+    for (const entry of this.wordEntries()) {
+      for (const meaning of entry.meanings) {
+        if (selected && meaning.partOfSpeech?.toLowerCase() !== selected) {
+          continue;
+        }
+        for (const translation of meaning.translations ?? []) {
+          const hint = translation.senseHint || null;
+          const list = groups.get(hint) ?? [];
+          if (!list.some(t => t.word === translation.word)) {
+            list.push(translation);
+          }
+          groups.set(hint, list);
+        }
+      }
+    }
+    return Array.from(groups, ([senseHint, translations]) => ({senseHint, translations}));
+  }
+
+  public genusOf(translation: DictionaryTranslation): string | null {
+    const tag = translation.tags?.find(t => GENUS_LABELS[t]);
+    return tag ? GENUS_LABELS[tag] : null;
+  }
+
+  public isTranslationTaken(word: string): boolean {
+    return this.takenTranslations().includes(word);
+  }
+
+  public toggleDictionaryTranslation(word: string): void {
+    const taken = this.takenTranslations();
+    const next = taken.includes(word) ? taken.filter(t => t !== word) : [...taken, word];
+    this.setBack(next.join(TRANSLATION_SEPARATOR));
+  }
+
+  private takenTranslations(): string[] {
+    const value: string = this.wordForm.get('back')?.value ?? '';
+    return value.split(TRANSLATION_SEPARATOR).map(t => t.trim()).filter(t => t.length > 0);
   }
 
   private setBack(value: string): void {

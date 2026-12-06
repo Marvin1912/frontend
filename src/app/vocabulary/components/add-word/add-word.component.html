@@ -114,6 +114,42 @@
         </div>
 
         <div class="ui-panel-body panel-scroll">
+          @if (wordEntries().length > 0) {
+            <div class="dictionary-translations">
+              <h3 class="ui-input-label">Aus dem Wörterbuch</h3>
+              @let groups = dictionaryTranslationGroups();
+              @if (groups.length === 0) {
+                <div class="ui-alert ui-alert--info dictionary-translations-empty" role="status">
+                  Keine Übersetzung im Wörterbuch gefunden. Wähle Kontext aus den Definitionen und frage DeepL.
+                </div>
+              } @else {
+                @for (group of groups; track group.senseHint) {
+                  <div class="dictionary-translations-group">
+                    @if (group.senseHint) {
+                      <p class="dictionary-translations-group-title">{{ group.senseHint }}</p>
+                    }
+                    <div class="dictionary-translations-chips">
+                      @for (translation of group.translations; track translation.word) {
+                        <button
+                            type="button"
+                            class="ui-btn dictionary-translation"
+                            [class.ui-btn--amber]="isTranslationTaken(translation.word)"
+                            [attr.aria-pressed]="isTranslationTaken(translation.word)"
+                            (click)="toggleDictionaryTranslation(translation.word)"
+                        >
+                          <span>{{ translation.word }}</span>
+                          @if (genusOf(translation); as genus) {
+                            <span class="dictionary-translation-genus">{{ genus }}</span>
+                          }
+                        </button>
+                      }
+                    </div>
+                  </div>
+                }
+              }
+            </div>
+          }
+
           <form
               #wordFormTranslationEl
               class="word-form"

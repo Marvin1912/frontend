@@ -183,3 +183,29 @@ mat-spinner {
   font-size: var(--ui-text-sm, 0.875rem);
   opacity: 0.8;
 }
+
+/* ── Aus dem Wörterbuch ──────────────────────────── */
+.dictionary-translations {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-3);
+  margin-bottom: var(--ui-space-4);
+}
+
+.dictionary-translations-group-title {
+  margin: 0 0 var(--ui-space-1);
+  font-size: var(--ui-text-xs);
+  color: var(--ui-input-label);
+}
+
+.dictionary-translations-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+}
+
+.dictionary-translation-genus {
+  margin-left: var(--ui-space-1);
+  font-size: var(--ui-text-xs);
+  opacity: .6;
+}
