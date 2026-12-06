@@ -9,10 +9,23 @@
             class="ui-input ui-input--amber"
             type="text"
             autocomplete="off"
-            [(ngModel)]="word"
-            (keyup.enter)="getWord(word)"
+            [formControl]="searchControl"
+            [matAutocomplete]="suggestionPanel"
+            (keyup.enter)="onSearchEnter()"
+            (input)="onSearchInput()"
             placeholder="Type a word and press Enter…"
         >
+        <mat-autocomplete #suggestionPanel="matAutocomplete" class="ui-autocomplete-panel"
+                          (optionSelected)="onSuggestionSelected($event)">
+          @for (suggestion of suggestions(); track suggestion.word) {
+            <mat-option [value]="suggestion.word">
+              <span class="suggestion-word">{{ suggestion.word }}</span>
+              @for (pos of suggestion.partsOfSpeech; track pos) {
+                <span class="ui-badge ui-badge--amber suggestion-pos">{{ pos }}</span>
+              }
+            </mat-option>
+          }
+        </mat-autocomplete>
         @if (word) {
           <button
               class="ui-btn ui-btn--amber"
@@ -34,6 +47,9 @@
       <section class="ui-panel ui-panel--amber dictionary-section">
         <div class="ui-panel-head">
           <h2 class="ui-panel-label"><span class="ui-panel-dot"></span>Dictionary — {{ wordToShow }}</h2>
+          @if (phonetic(); as ipa) {
+            <span class="phonetic">{{ ipa }}</span>
+          }
         </div>
 
         <div class="ui-panel-body panel-scroll">

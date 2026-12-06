@@ -172,3 +172,14 @@ mat-spinner {
     overflow-y: auto;
   }
 }
+
+/* ── Autovervollständigung / Aussprache ──────────── */
+.suggestion-pos {
+  margin-left: var(--ui-space-2);
+}
+
+.phonetic {
+  color: var(--ui-text-muted, inherit);
+  font-size: 0.875rem;
+  opacity: 0.8;
+}

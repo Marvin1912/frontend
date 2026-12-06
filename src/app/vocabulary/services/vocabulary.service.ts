@@ -4,6 +4,7 @@ import {HttpClient, HttpErrorResponse, HttpParams, HttpResponse} from '@angular/
 import {Observable, throwError} from 'rxjs';
 import {catchError} from 'rxjs/operators';
 import {DictionaryEntry} from '../model/DictionaryEntry';
+import {WordSuggestion} from '../model/WordSuggestion';
 import {Flashcard} from '../model/Flashcard';
 import {Translation} from '../model/Translation';
 import {
@@ -56,6 +57,11 @@ export class VocabularyService {
     return this.http.get<DictionaryEntry[]>(`${this.host}/vocabulary/words`, {params: new HttpParams().set('word', word)}).pipe(
         catchError((error: HttpErrorResponse) => this.handleDictionaryError(error, word))
     );
+  }
+
+  getSuggestions(prefix: string): Observable<WordSuggestion[]> {
+    const params = new HttpParams().set('prefix', prefix).set('limit', '10');
+    return this.http.get<WordSuggestion[]>(`${this.host}/vocabulary/words/suggestions`, {params});
   }
 
   getFlashcard(id: number): Observable<Flashcard> {

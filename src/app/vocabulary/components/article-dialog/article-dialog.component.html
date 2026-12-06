@@ -3,7 +3,10 @@
 
   <div class="ui-dialog-actions">
     @for (article of articles; track article) {
-      <button type="button" class="ui-btn ui-btn--amber min-w-16" [mat-dialog-close]="article">{{ article }}</button>
+      <button #articleButton type="button" class="ui-btn min-w-16"
+              [class.ui-btn--amber]="!suggestion || suggestion === article"
+              [attr.aria-pressed]="suggestion ? suggestion === article : null"
+              [mat-dialog-close]="article">{{ article }}</button>
     }
   </div>
 </div>
