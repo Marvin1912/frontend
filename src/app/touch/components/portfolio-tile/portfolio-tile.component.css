@@ -123,6 +123,37 @@
   margin-left: auto;
 }
 
+.tile__meta {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  flex-shrink: 0;
+}
+
+.tile__badge {
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #5b21b6;
+}
+
+/* Monthly report available */
+.tile--link {
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.tile--unread {
+  --text: #fff;
+  --text-muted: #ddd6fe;
+  --text-dim: #ddd6fe;
+  --border: rgba(255, 255, 255, 0.25);
+  background: linear-gradient(135deg, #6d28d9, #4c1d95);
+  border-color: var(--c-m);
+}
+
 /* Loading skeleton */
 .tile--loading {
   justify-content: space-between;

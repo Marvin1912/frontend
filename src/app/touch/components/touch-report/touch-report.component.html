@@ -1,0 +1,76 @@
+@let current = state();
+<header class="report__header">
+  <a class="report__home" routerLink="/touch">
+    <mat-icon aria-hidden="true">arrow_back</mat-icon>
+    Home
+  </a>
+  <h1 class="report__title">
+    Portfolio-Bericht
+    @if (current.status === 'ready') {
+      {{ month(current.report) }}
+    }
+  </h1>
+</header>
+
+@switch (current.status) {
+  @case ('ready') {
+    @let report = current.report;
+    <section class="report__kpis">
+      <div class="kpi">
+        <span class="kpi__label">Wert am {{ day(report.period_start) }}</span>
+        <span class="kpi__value">{{ eur(report.total_value_start) }}</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi__label">Wert am {{ day(report.period_end) }}</span>
+        <span class="kpi__value">{{ eur(report.total_value_end) }}</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi__label">Wertänderung inkl. Käufe/Verkäufe</span>
+        <span class="kpi__value" [attr.data-trend]="trend(report.total_delta_eur)">{{ eur(report.total_delta_eur, true) }}</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi__label">In Prozent</span>
+        <span class="kpi__value" [attr.data-trend]="trend(report.total_delta_eur)">{{ pct(report.total_delta_pct) }}</span>
+      </div>
+    </section>
+
+    <div class="report__table">
+      <table>
+        <thead>
+          <tr>
+            <th>Aktie</th>
+            <th class="num">Stück</th>
+            <th class="num">Kurs Anfang</th>
+            <th class="num">Kurs Ende</th>
+            <th class="num">Differenz</th>
+            <th class="num">In Prozent</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (line of report.lines; track line.ticker) {
+            <tr>
+              <td>
+                <span class="stock__name">{{ line.name }}</span>
+                <span class="stock__ticker">{{ line.ticker }}</span>
+              </td>
+              <td class="num">{{ quantity(line.quantity) }}</td>
+              <td class="num">{{ eur(line.price_start) }}</td>
+              <td class="num">{{ eur(line.price_end) }}</td>
+              <td class="num" [attr.data-trend]="trend(line.delta_eur)">{{ eur(line.delta_eur, true) }}</td>
+              <td class="num" [attr.data-trend]="trend(line.delta_eur)">{{ pct(line.delta_pct) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  @case ('loading') {
+    <div class="report__message">Bericht wird geladen …</div>
+  }
+  @case ('empty') {
+    <div class="report__message">Noch kein Bericht vorhanden.</div>
+  }
+  @case ('error') {
+    <div class="report__message report__message--error">Bericht nicht erreichbar.</div>
+  }
+}

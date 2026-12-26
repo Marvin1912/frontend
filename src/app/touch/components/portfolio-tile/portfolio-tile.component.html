@@ -1,12 +1,27 @@
 @if (view$ | async; as v) {
-  <div class="tile">
+  @if (v.report === 'none') {
+    <div class="tile">
+      <ng-container [ngTemplateOutlet]="content" />
+    </div>
+  } @else {
+    <a class="tile tile--link" [class.tile--unread]="v.report === 'unread'" routerLink="/touch/report">
+      <ng-container [ngTemplateOutlet]="content" />
+    </a>
+  }
+
+  <ng-template #content>
     <div class="tile__header">
       <div class="tile__title">
         <span class="tile__label">Portfolio</span>
         <span class="tile__total">{{ v.total }}</span>
         <span class="tile__total-suffix">{{ v.currency }}</span>
       </div>
-      <span class="tile__timestamp">{{ v.asOf }}</span>
+      <div class="tile__meta">
+        @if (v.report === 'unread') {
+          <span class="tile__badge">Neuer Bericht</span>
+        }
+        <span class="tile__timestamp">{{ v.asOf }}</span>
+      </div>
     </div>
     <div class="tile__btc">
       <span class="tile__btc-label">Bitcoin</span>
@@ -17,7 +32,7 @@
         <span class="tile__btc-pct">{{ v.btcPct }}%</span>
       </div>
     </div>
-  </div>
+  </ng-template>
 } @else {
   <div class="tile tile--loading">
     <div class="tile__skeleton tile__skeleton--header"></div>

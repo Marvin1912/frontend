@@ -24,6 +24,7 @@ import {ArticleListComponent} from './it-news/components/article-list/article-li
 import {FeedConfigComponent} from './it-news/components/feed-config/feed-config.component';
 import {TouchLayoutComponent} from './touch/components/touch-layout/touch-layout.component';
 import {TouchDashboardComponent} from './touch/components/touch-dashboard/touch-dashboard.component';
+import {TouchReportComponent} from './touch/components/touch-report/touch-report.component';
 import {TouchForecastComponent} from './touch/components/touch-forecast/touch-forecast.component';
 import {GroceryLayoutComponent} from './grocery/components/grocery-layout/grocery-layout.component';
 import {GroceryHomeComponent} from './grocery/components/grocery-home/grocery-home.component';
@@ -99,6 +100,7 @@ export const routes: Routes = [
       {path: 'feeds', component: FeedConfigComponent, data: {home: '/it-news'}}
     ]
   },
+  {path: 'touch/report', component: TouchReportComponent},
   {
     path: 'touch',
     component: TouchLayoutComponent,

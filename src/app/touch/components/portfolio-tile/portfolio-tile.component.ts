@@ -1,8 +1,9 @@
 import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
-import {AsyncPipe} from '@angular/common';
-import {combineLatest, map} from 'rxjs';
+import {AsyncPipe, NgTemplateOutlet} from '@angular/common';
+import {RouterLink} from '@angular/router';
+import {combineLatest, map, startWith} from 'rxjs';
 import {PortfolioService} from '../../services/portfolio.service';
-import {BitcoinValue, PortfolioValue} from '../../models/portfolio.model';
+import {BitcoinValue, PortfolioReport, PortfolioValue} from '../../models/portfolio.model';
 
 interface PortfolioView {
   total: string;
@@ -11,11 +12,12 @@ interface PortfolioView {
   btcPrice: string;
   btcValue: string;
   btcPct: string;
+  report: 'none' | 'unread' | 'read';
 }
 
 @Component({
   selector: 'app-portfolio-tile',
-  imports: [AsyncPipe],
+  imports: [AsyncPipe, NgTemplateOutlet, RouterLink],
   templateUrl: './portfolio-tile.component.html',
   styleUrl: './portfolio-tile.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -26,19 +28,21 @@ export class PortfolioTileComponent {
 
   view$ = combineLatest([
     this.portfolio.portfolioValue$,
-    this.portfolio.bitcoinValue$
+    this.portfolio.bitcoinValue$,
+    this.portfolio.latestReport$.pipe(startWith(null))
   ]).pipe(
-    map(([pv, btc]) => this.toView(pv, btc))
+    map(([pv, btc, report]) => this.toView(pv, btc, report))
   );
 
-  private toView(pv: PortfolioValue, btc: BitcoinValue): PortfolioView {
+  private toView(pv: PortfolioValue, btc: BitcoinValue, report: PortfolioReport | null): PortfolioView {
     return {
       total: this.formatEur(pv.total_value),
       currency: pv.currency,
       asOf: this.formatTimestamp(pv.as_of),
       btcPrice: this.formatEur(btc.current_price),
       btcValue: this.formatEur(btc.current_value),
-      btcPct: btc.percentage_of_portfolio
+      btcPct: btc.percentage_of_portfolio,
+      report: !report ? 'none' : report.read ? 'read' : 'unread'
     };
   }
 
