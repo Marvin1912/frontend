@@ -7,12 +7,15 @@ import {MAT_DIALOG_DATA, MatDialog, MatDialogModule} from '@angular/material/dia
 import {MatSnackBar, MatSnackBarModule} from '@angular/material/snack-bar';
 
 import {Router} from '@angular/router';
+import {Subscription, switchMap} from 'rxjs';
 
 import {ArithmeticSession} from '../../model/arithmetic-session';
 import {ArithmeticProblem} from '../../model/arithmetic-problem';
 import {ArithmeticSettings} from '../../model/arithmetic-settings';
 import {SessionStatus} from '../../model/arithmetic-enums';
 import {ArithmeticService} from '../../services/arithmetic.service';
+
+const FEEDBACK_MS = 2000;
 
 @Component({
   selector: 'app-arithmetic-session',
@@ -40,7 +43,12 @@ export class ArithmeticSessionComponent implements OnInit, OnDestroy {
   timeRemaining: number = 0;
   timeElapsed: number = 0;
   sessionTimeLimit: number | null = null;
-  currentProblemStartTime: number = 0;
+  private lastTick: number = 0;
+
+  // Weiterschalten nach der Rückmeldung
+  private advanceTimeout: ReturnType<typeof setTimeout> | null = null;
+  private advanceOnResume: boolean = false;
+  private saveSubscription: Subscription | null = null;
 
   // UI state
   isPaused: boolean = false;
@@ -48,6 +56,10 @@ export class ArithmeticSessionComponent implements OnInit, OnDestroy {
   lastAnswerCorrect: boolean = false;
   isSessionCompleted: boolean = false;
   isSessionStarted: boolean = false;
+  isSaving: boolean = false;
+  saveFailed: boolean = false;
+
+  private destroyed: boolean = false;
 
   // Loading state
   isLoading: boolean = false;
@@ -81,7 +93,17 @@ export class ArithmeticSessionComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
     this.clearTimer();
+    const advancePending = this.advanceTimeout !== null || this.advanceOnResume;
+    this.cancelAdvance();
+    if (this.currentSession && advancePending && this.isLastProblem()) {
+      // Letzte Antwort ist gespeichert, nur der Abschluss steht noch aus
+      this.arithmeticService.completeSession(this.currentSession.id).subscribe({
+        error: (error) => console.error('Error completing session:', error)
+      });
+      return;
+    }
     // Save session if it exists and is active
     if (this.currentSession && this.currentSession.status === SessionStatus.ACTIVE) {
       this.pauseSession();
@@ -169,7 +191,7 @@ export class ArithmeticSessionComponent implements OnInit, OnDestroy {
     if (!this.currentSession) return;
 
     this.currentProblem = this.arithmeticService.getCurrentProblem(this.currentSession);
-    this.currentProblemStartTime = Date.now(); // Track when this problem starts
+    this.answerForm.enable();
     this.answerForm.reset();
     this.showFeedback = false;
     this.cdr.detectChanges();
@@ -178,29 +200,35 @@ export class ArithmeticSessionComponent implements OnInit, OnDestroy {
   private startTimer(): void {
     this.clearTimer();
 
-    const startTime = Date.now();
+    this.lastTick = Date.now();
 
     this.timerInterval = setInterval(() => {
       if (!this.isPaused && this.currentSession) {
-        this.timeElapsed = Date.now() - startTime;
+        this.trackTime();
 
-        if (this.sessionTimeLimit) {
-          this.timeRemaining = Math.max(0, this.sessionTimeLimit - this.timeElapsed);
-
-          if (this.timeRemaining <= 0) {
-            this.handleTimeOut();
-            return;
-          }
-        }
-
-        // Update problem time if current problem exists
-        if (this.currentProblem && !this.currentProblem.answeredAt) {
-          this.currentProblem.timeSpent = Date.now() - this.currentProblemStartTime;
+        if (this.sessionTimeLimit && this.timeRemaining <= 0) {
+          this.handleTimeOut();
+          return;
         }
 
         this.cdr.detectChanges();
       }
     }, 100); // Update every 100ms for smooth countdown
+  }
+
+  /** Zählt die Zeit seit dem letzten Aufruf; Pausen werden dabei nie mitgezählt. */
+  private trackTime(): void {
+    const now = Date.now();
+    const delta = now - this.lastTick;
+    this.lastTick = now;
+
+    this.timeElapsed += delta;
+    if (this.sessionTimeLimit) {
+      this.timeRemaining = Math.max(0, this.sessionTimeLimit - this.timeElapsed);
+    }
+    if (this.currentProblem && !this.currentProblem.answeredAt) {
+      this.currentProblem.timeSpent += delta;
+    }
   }
 
   private clearTimer(): void {
@@ -211,7 +239,8 @@ export class ArithmeticSessionComponent implements OnInit, OnDestroy {
   }
 
   private handleTimeOut(): void {
-    this.clearTimer();
+    this.saveSubscription?.unsubscribe();
+    this.isSaving = false;
     if (this.currentSession) {
       this.currentSession.status = SessionStatus.TIMED_OUT;
       this.currentSession.isTimedOut = true;
@@ -228,6 +257,7 @@ export class ArithmeticSessionComponent implements OnInit, OnDestroy {
     this.lastAnswerCorrect = this.arithmeticService.checkAnswer(this.currentProblem, userAnswer);
 
     this.showFeedback = true;
+    this.trackTime();
 
     // Update problem with answer
     this.currentProblem.userAnswer = userAnswer;
@@ -237,25 +267,76 @@ export class ArithmeticSessionComponent implements OnInit, OnDestroy {
     // Disable form after submission
     this.answerForm.disable();
 
-    // Update session via API
-    this.arithmeticService.updateSession(this.currentSession).subscribe({
-      next: (updatedSession) => {
-        this.currentSession = updatedSession;
-        this.cdr.detectChanges();
+    this.saveAndProceed(FEEDBACK_MS);
+  }
 
-        // Auto-proceed after delay
-        setTimeout(() => {
+  private saveAndProceed(delay: number): void {
+    if (!this.currentSession) return;
+
+    this.isSaving = true;
+    this.saveFailed = false;
+    this.saveSubscription = this.arithmeticService.updateSession(this.currentSession).subscribe({
+      next: (updatedSession) => {
+        this.isSaving = false;
+        this.applyServerState(updatedSession);
+        if (this.destroyed) return;
+        if (delay > 0) {
+          this.advanceTimeout = setTimeout(() => this.proceedToNext(), delay);
+        } else {
           this.proceedToNext();
-        }, 2000);
+        }
+        this.cdr.detectChanges();
       },
       error: (error) => {
         console.error('Error updating session:', error);
+        this.handleSaveError();
       }
     });
   }
 
-  private proceedToNext(): void {
+  retrySave(): void {
+    if (this.isSessionCompleted) {
+      this.completeSession();
+    } else {
+      this.saveAndProceed(this.showFeedback ? FEEDBACK_MS : 0);
+    }
+  }
+
+  private handleSaveError(): void {
+    this.isSaving = false;
+    this.saveFailed = true;
+    if (!this.destroyed) {
+      this.cdr.detectChanges();
+    }
+  }
+
+  /**
+   * Übernimmt nur die vom Server berechneten Werte. Aufgaben und Position führt der Client: `currentProblem`
+   * verweist auf die lokale Liste, und der Server liefert die Aufgaben in beliebiger Reihenfolge.
+   */
+  private applyServerState(server: ArithmeticSession): void {
     if (!this.currentSession) return;
+
+    const {problems, currentProblemIndex} = this.currentSession;
+    this.currentSession = {...server, problems, currentProblemIndex};
+  }
+
+  private cancelAdvance(): void {
+    if (this.advanceTimeout !== null) {
+      clearTimeout(this.advanceTimeout);
+      this.advanceTimeout = null;
+    }
+    this.advanceOnResume = false;
+  }
+
+  private proceedToNext(): void {
+    this.cancelAdvance();
+    if (!this.currentSession || this.isSessionCompleted) return;
+
+    if (this.isPaused) {
+      this.advanceOnResume = true;
+      return;
+    }
 
     if (this.isLastProblem()) {
       this.completeSession();
@@ -274,18 +355,25 @@ export class ArithmeticSessionComponent implements OnInit, OnDestroy {
 
     this.currentSession.currentProblemIndex++;
     this.loadCurrentProblem();
-    this.answerForm.enable();
-    this.showFeedback = false;
   }
 
   private completeSession(): void {
     this.clearTimer();
+    this.cancelAdvance();
     this.isSessionCompleted = true;
 
     if (this.currentSession) {
-      this.arithmeticService.completeSession(this.currentSession.id).subscribe({
-        next: (session) => {
-          this.currentSession = session;
+      const session = this.currentSession;
+      this.isSaving = true;
+      this.saveFailed = false;
+      // Der Abschluss überträgt nur die Id, der lokale Stand muss vorher gespeichert sein
+      this.saveSubscription = this.arithmeticService.updateSession(session).pipe(
+        switchMap(() => this.arithmeticService.completeSession(session.id))
+      ).subscribe({
+        next: (completed) => {
+          this.isSaving = false;
+          this.applyServerState(completed);
+          if (this.destroyed) return;
           this.cdr.detectChanges();
 
           // Show completion message
@@ -298,19 +386,20 @@ export class ArithmeticSessionComponent implements OnInit, OnDestroy {
         },
         error: (error) => {
           console.error('Error completing session:', error);
+          this.handleSaveError();
         }
       });
     }
   }
 
   pauseSession(): void {
-    if (!this.currentSession || this.isPaused) return;
+    if (!this.currentSession || this.isPaused || this.isSessionCompleted) return;
 
+    this.trackTime();
     this.isPaused = true;
     this.arithmeticService.pauseSession(this.currentSession.id).subscribe({
       next: (session) => {
-        this.currentSession = session;
-        this.cdr.detectChanges();
+        this.applyStatus(session);
       },
       error: (error) => {
         console.error('Error pausing session:', error);
@@ -322,15 +411,26 @@ export class ArithmeticSessionComponent implements OnInit, OnDestroy {
     if (!this.currentSession || !this.isPaused) return;
 
     this.isPaused = false;
+    this.lastTick = Date.now();
     this.arithmeticService.resumeSession(this.currentSession.id).subscribe({
       next: (session) => {
-        this.currentSession = session;
-        this.cdr.detectChanges();
+        this.applyStatus(session);
       },
       error: (error) => {
         console.error('Error resuming session:', error);
       }
     });
+
+    if (this.advanceOnResume) {
+      this.proceedToNext();
+    }
+  }
+
+  private applyStatus(server: ArithmeticSession): void {
+    // Eine verspätete Antwort darf den Status einer beendeten Sitzung nicht überschreiben
+    if (this.destroyed || !this.currentSession || this.currentSession.id !== server.id || this.isSessionCompleted) return;
+    this.currentSession.status = server.status;
+    this.cdr.detectChanges();
   }
 
   endSession(): void {
@@ -348,6 +448,8 @@ export class ArithmeticSessionComponent implements OnInit, OnDestroy {
     dialogRef.afterClosed().subscribe(result => {
       if (result === 'confirm') {
         this.clearTimer();
+        this.cancelAdvance();
+        this.saveSubscription?.unsubscribe();
         if (this.currentSession) {
           this.currentSession.status = SessionStatus.CANCELLED;
           this.arithmeticService.updateSession(this.currentSession).subscribe({
@@ -367,14 +469,23 @@ export class ArithmeticSessionComponent implements OnInit, OnDestroy {
   }
 
   skipProblem(): void {
-    if (!this.currentSession || !this.currentProblem) return;
+    if (!this.currentSession || !this.currentProblem || this.isSaving || this.saveFailed) return;
+
+    if (this.showFeedback) {
+      // Schon beantwortet: nur die Rückmeldung abkürzen
+      this.proceedToNext();
+      return;
+    }
+
+    this.trackTime();
 
     // Mark as incorrect and skipped
     this.currentProblem.userAnswer = null;
     this.currentProblem.isCorrect = false;
     this.currentProblem.answeredAt = new Date();
+    this.answerForm.disable();
 
-    this.proceedToNext();
+    this.saveAndProceed(0);
   }
 
   // UI Helper methods
@@ -497,7 +608,15 @@ export class ArithmeticSessionComponent implements OnInit, OnDestroy {
 
   // Navigation methods
   restartTraining(): void {
-    this.router.navigate(['/mental-arithmetic/session']);
+    // Die Adresse ist bereits offen, der Router würde eine Navigation ignorieren
+    this.currentSession = null;
+    this.currentProblem = null;
+    this.isSessionStarted = false;
+    this.isSessionCompleted = false;
+    this.isPaused = false;
+    this.showFeedback = false;
+    this.saveFailed = false;
+    this.initializeSessionFromCache();
   }
 
   viewResults(): void {

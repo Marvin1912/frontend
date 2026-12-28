@@ -78,7 +78,7 @@ export class ArithmeticService {
     return this.storageService.deleteSession(sessionId);
   }
 
-  clearAllSessionsFromStorage(): Observable<void[]> {
+  clearAllSessionsFromStorage(): Observable<void> {
     return this.storageService.clearAllSessions();
   }
 

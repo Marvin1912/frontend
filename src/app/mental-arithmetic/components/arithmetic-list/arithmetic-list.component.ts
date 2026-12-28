@@ -230,6 +230,7 @@ export class ArithmeticListComponent implements OnInit {
         },
         error: (error) => {
           console.error('Error clearing sessions:', error);
+          this.loadSessions();
           this.snackBar.open('Fehler beim Löschen der Sitzungen', 'OK', {duration: 3000});
         }
       });
