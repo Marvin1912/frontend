@@ -72,9 +72,12 @@ describe('PlantDetailComponent', () => {
       const req = httpMock.expectOne(req => req.url.endsWith('/plants') && req.method === 'PUT');
       expect(req.request.body.lastWateredDate).toBe('2024-02-01');
       expect(req.request.body.image).toBe('old-image-uuid');
-      req.flush({}, {status: 200, statusText: 'OK'});
+      req.flush(null, {status: 200, statusText: 'OK'});
+      httpMock.expectOne(req => req.url.endsWith('/plants/1') && req.method === 'GET')
+        .flush({...plant, lastWateredDate: '2024-02-01', nextWateredDate: '2024-02-08'});
 
       expect(component.plant?.lastWateredDate).toBe('2024-02-01');
+      expect(component.plant?.nextWateredDate).toBe('2024-02-08');
       expect(snackBarSpy).toHaveBeenCalled();
       expect(snackBarSpy.mock.lastCall?.[0]).toContain('updated');
     });
@@ -89,10 +92,24 @@ describe('PlantDetailComponent', () => {
 
       const plantReq = httpMock.expectOne(req => req.url.endsWith('/plants') && req.method === 'PUT');
       expect(plantReq.request.body.image).toBe('new-image-uuid');
-      plantReq.flush({}, {status: 200, statusText: 'OK'});
+      plantReq.flush(null, {status: 200, statusText: 'OK'});
+      httpMock.expectOne(req => req.url.endsWith('/plants/1') && req.method === 'GET')
+        .flush({...plant, image: 'new-image-uuid'});
 
       expect(component.plant?.image).toBe('new-image-uuid');
       expect(component.imageUrl).toContain('new-image-uuid');
+    });
+
+    it('keeps the saved values and asks for a reload when the new dates cannot be loaded', () => {
+      const snackBarSpy = vi.spyOn(snackBar, 'open').mockReturnValue(undefined as any);
+
+      component.saveChanges();
+      httpMock.expectOne(req => req.url.endsWith('/plants') && req.method === 'PUT').flush(null);
+      httpMock.expectOne(req => req.url.endsWith('/plants/1') && req.method === 'GET')
+        .flush('error', {status: 500, statusText: 'Server Error'});
+
+      expect(component.plant?.lastWateredDate).toBe('2024-02-01');
+      expect(snackBarSpy.mock.lastCall?.[0]).toContain('Plant updated, but');
     });
 
     it('shows an error snackbar when the plant update fails', () => {

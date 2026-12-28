@@ -129,18 +129,37 @@ export class PlantEditComponent implements OnInit {
       return;
     }
 
-    this.platService.updatePlant(this.tempPlant).subscribe({
+    const saved = {...this.tempPlant};
+    this.platService.updatePlant(saved).subscribe({
       next: _ => {
-        this.plant = {...this.tempPlant} as Plant;
-        if (refreshImageUrl) {
-          this.imageUrl = `${environment.apiUrl}/images/${this.plant.image}`
-        }
-        this.snackBar.open(`Plant updated!`, 'Dismiss', {duration: 5000})
+        this.showPlant(saved, refreshImageUrl);
+        this.reloadPlant(saved.id);
       },
       error: _ => {
         this.snackBar.open('Failed to update plant.', 'Dismiss', {duration: 5000})
       }
     })
+  }
+
+  /** The backend recalculates the next dates, but does not return the plant on update. */
+  private reloadPlant(id: number) {
+    this.platService.getPlant(id).subscribe({
+      next: plant => {
+        this.showPlant(plant, false);
+        this.snackBar.open(`Plant updated!`, 'Dismiss', {duration: 5000})
+      },
+      error: _ => {
+        this.snackBar.open('Plant updated, but the next dates could not be loaded. Please reload the page.',
+          'Dismiss', {duration: 5000})
+      }
+    })
+  }
+
+  private showPlant(plant: Plant, refreshImageUrl: boolean) {
+    this.plant = plant;
+    if (refreshImageUrl) {
+      this.imageUrl = `${environment.apiUrl}/images/${plant.image}`
+    }
   }
 
 }
