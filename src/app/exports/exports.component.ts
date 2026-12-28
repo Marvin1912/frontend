@@ -28,8 +28,8 @@ export class ExportsComponent {
           this.snackBar.open('Synchronisierung fehlgeschlagen', 'OK', {duration: 3000});
         }
       },
-      error: (err) => {
-        this.snackBar.open('Synchronisierung fehlgeschlagen', err, {duration: 3000});
+      error: () => {
+        this.snackBar.open('Synchronisierung fehlgeschlagen', 'OK', {duration: 3000});
       }
     });
   }
