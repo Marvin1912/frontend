@@ -17,6 +17,10 @@ export class ArticleGroupService {
     return this.http.get<Article[]>(`${this.host}/articles`);
   }
 
+  getGroups(): Observable<ArticleGroup[]> {
+    return this.http.get<ArticleGroup[]>(`${this.host}/article-groups`);
+  }
+
   createGroup(name: string): Observable<ArticleGroup> {
     return this.http.post<ArticleGroup>(`${this.host}/article-groups`, {name});
   }
