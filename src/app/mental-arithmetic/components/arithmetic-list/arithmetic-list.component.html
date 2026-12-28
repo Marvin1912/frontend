@@ -107,7 +107,7 @@
                   <td class="ui-table-cell col-score">
                     <span class="score" [class]="'score--' + accuracyLevel(session)">{{ session.score }}/{{ session.totalProblems }}</span>
                   </td>
-                  <td class="ui-table-cell col-accuracy">{{ getSessionAccuracy(session) }}%</td>
+                  <td class="ui-table-cell col-accuracy">{{ getSessionAccuracy(session).toFixed(1) }}%</td>
                   <td class="ui-table-cell col-duration">{{ formatTime(getSessionDuration(session)) }}</td>
                   <td class="ui-table-cell col-actions">
                     <div class="row-actions">
@@ -160,7 +160,7 @@
             <div class="info-row"><dt>Operationen</dt><dd>{{ getSessionOperationsDisplay(session).join(', ') }}</dd></div>
             <div class="info-row"><dt>Aufgaben</dt><dd>{{ session.problemsCompleted }} ({{ session.totalProblems }} geplant)</dd></div>
             <div class="info-row"><dt>Punktzahl</dt><dd>{{ session.score }}/{{ session.totalProblems }}</dd></div>
-            <div class="info-row"><dt>Genauigkeit</dt><dd>{{ session.accuracy }}%</dd></div>
+            <div class="info-row"><dt>Genauigkeit</dt><dd>{{ session.accuracy.toFixed(1) }}%</dd></div>
             <div class="info-row"><dt>Dauer</dt><dd>{{ formatTime(session.totalTimeSpent) }}</dd></div>
           </dl>
 

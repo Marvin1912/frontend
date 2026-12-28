@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import { ArithmeticSession } from '../model/arithmetic-session';
 import { ArithmeticSettings } from '../model/arithmetic-settings';
 import { ArithmeticApiService } from './arithmetic-api.service';
@@ -23,14 +23,22 @@ export class StorageService {
     return this.apiService.deleteSession(sessionId);
   }
 
-  clearAllSessions(): Observable<void[]> {
-    return new Observable(observer => {
-      this.apiService.getSessions().subscribe(sessions => {
-        const deleteObservables = sessions.map(s => this.apiService.deleteSession(s.id));
-        observer.next(Promise.all(deleteObservables.map(o => o.toPromise())) as unknown as void[]);
-        observer.complete();
-      });
-    });
+  /** Emits once every deletion is done; fails afterwards if one of them failed. */
+  clearAllSessions(): Observable<void> {
+    return this.apiService.getSessions().pipe(
+      switchMap(sessions => sessions.length
+        ? forkJoin(sessions.map(s => this.apiService.deleteSession(s.id).pipe(
+            map(() => true),
+            catchError(() => of(false))
+          )))
+        : of([])),
+      map(results => {
+        const failed = results.filter(deleted => !deleted).length;
+        if (failed > 0) {
+          throw new Error(`${failed} of ${results.length} sessions could not be deleted`);
+        }
+      })
+    );
   }
 
   saveSettings(settings: ArithmeticSettings): Observable<ArithmeticSettings> {

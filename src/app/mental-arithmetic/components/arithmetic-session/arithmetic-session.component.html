@@ -65,6 +65,16 @@
             </div>
           </section>
 
+          @if (saveFailed) {
+            <div class="ui-alert ui-alert--danger save-error" role="alert">
+              <span>Die Antwort konnte nicht gespeichert werden.</span>
+              <button type="button" class="ui-btn" (click)="retrySave()">
+                <mat-icon aria-hidden="true">refresh</mat-icon>
+                Erneut versuchen
+              </button>
+            </div>
+          }
+
           @if (!showFeedback) {
             <!-- Antwort -->
             <section class="ui-panel answer-card">
@@ -115,7 +125,7 @@
               <mat-icon aria-hidden="true">stop</mat-icon>
               Beenden
             </button>
-            <button type="button" class="ui-btn" (click)="skipProblem()">
+            <button type="button" class="ui-btn" [disabled]="isSaving || saveFailed" (click)="skipProblem()">
               <mat-icon aria-hidden="true">skip_next</mat-icon>
               Überspringen
             </button>
@@ -158,8 +168,17 @@
                 <dd class="stat-value">{{ currentSession.correctAnswers }}/{{ totalProblems }}</dd>
               </div>
             </dl>
+            @if (saveFailed) {
+              <div class="ui-alert ui-alert--danger save-error" role="alert">
+                <span>Das Ergebnis konnte nicht gespeichert werden.</span>
+                <button type="button" class="ui-btn" (click)="retrySave()">
+                  <mat-icon aria-hidden="true">refresh</mat-icon>
+                  Erneut versuchen
+                </button>
+              </div>
+            }
             <div class="completion-actions">
-              <button type="button" class="ui-btn ui-btn--violet" (click)="restartTraining()">
+              <button type="button" class="ui-btn ui-btn--violet" [disabled]="isSaving" (click)="restartTraining()">
                 <mat-icon aria-hidden="true">refresh</mat-icon>
                 Neu starten
               </button>
