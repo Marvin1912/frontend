@@ -35,6 +35,7 @@ export class ReceiptListComponent {
 
   receipts: Receipt[] = [];
   loading = true;
+  loadFailed = false;
   refreshing = false;
   pullDistance = 0;
 
@@ -45,9 +46,21 @@ export class ReceiptListComponent {
   private snackBar = inject(MatSnackBar);
 
   constructor() {
-    this.receiptService.getReceipts().subscribe(receipts => {
-      this.receipts = sortByDateDesc(receipts);
-      this.loading = false;
+    this.load();
+  }
+
+  load(): void {
+    this.loading = true;
+    this.loadFailed = false;
+    this.receiptService.getReceipts().subscribe({
+      next: receipts => {
+        this.receipts = sortByDateDesc(receipts);
+        this.loading = false;
+      },
+      error: () => {
+        this.loading = false;
+        this.loadFailed = true;
+      }
     });
   }
 
@@ -125,9 +138,13 @@ export class ReceiptListComponent {
     this.receiptService.getReceipts().subscribe({
       next: receipts => {
         this.receipts = sortByDateDesc(receipts);
+        this.loadFailed = false;
         this.refreshing = false;
       },
-      error: () => { this.refreshing = false; }
+      error: () => {
+        this.refreshing = false;
+        this.snackBar.open('Bons konnten nicht geladen werden', 'Schließen', {duration: 5000});
+      }
     });
   }
 }

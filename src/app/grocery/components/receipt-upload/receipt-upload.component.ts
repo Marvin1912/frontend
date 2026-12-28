@@ -9,10 +9,11 @@ import {EMPTY, forkJoin, switchMap} from 'rxjs';
 import {ReceiptService} from '../../services/receipt.service';
 import {ReceiptItem, Supermarket} from '../../models/receipt.model';
 import {SUPERMARKETS} from '../../models/supermarket';
+import {isValidQuantity, QUANTITY_ERROR} from '../../utils/quantity.util';
 import {groceryDialogConfig} from '../../dialogs/dialog-config';
 import {ReceiptDeleteDialogComponent, ReceiptDeleteDialogData} from '../../dialogs/receipt-delete-dialog/receipt-delete-dialog.component';
 
-type ScanStep = 'capture' | 'processing' | 'review' | 'success';
+type ScanStep = 'capture' | 'processing' | 'loadFailed' | 'review' | 'success';
 
 @Component({
   selector: 'app-receipt-upload',
@@ -121,6 +122,10 @@ export class ReceiptUploadComponent implements AfterViewInit, OnDestroy {
   }
 
   saveItem(item: ReceiptItem): void {
+    if (!isValidQuantity(item.quantity)) {
+      this.snackBar.open(`Menge nicht gespeichert: ${QUANTITY_ERROR}`, 'Schließen', {duration: 4000});
+      return;
+    }
     this.receiptService.updateReceiptItem(this.receiptId, item).subscribe({
       next: updated => {
         this.items = this.items.map(i => i.id === updated.id ? updated : i);
@@ -162,20 +167,30 @@ export class ReceiptUploadComponent implements AfterViewInit, OnDestroy {
     this.recognizing = true;
     this.receiptService.uploadReceipt(file).subscribe({
       next: response => {
-        const id = response.headers.get('Location')?.split('/receipts/')[1] ?? '';
-        this.receiptId = id;
-        forkJoin({items: this.receiptService.getReceiptItems(id), receipt: this.receiptService.getReceipt(id)}).subscribe({
-          next: ({items, receipt}) => {
-            this.items = items;
-            this.receiptDate = receipt?.receiptDate ?? '';
-            this.supermarket = receipt?.supermarket ?? null;
-            this.recognizing = false;
-            this.step = 'review';
-          },
-          error: () => this.failProcessing()
-        });
+        this.receiptId = response.headers.get('Location')?.split('/receipts/')[1] ?? '';
+        this.loadReceipt();
       },
       error: () => this.failProcessing()
+    });
+  }
+
+  /** Loads the receipt saved by the upload. A failure here must not lead to a second upload. */
+  loadReceipt(): void {
+    const id = this.receiptId;
+    this.step = 'processing';
+    this.recognizing = true;
+    forkJoin({items: this.receiptService.getReceiptItems(id), receipt: this.receiptService.getReceipt(id)}).subscribe({
+      next: ({items, receipt}) => {
+        this.items = items;
+        this.receiptDate = receipt?.receiptDate ?? '';
+        this.supermarket = receipt?.supermarket ?? null;
+        this.recognizing = false;
+        this.step = 'review';
+      },
+      error: () => {
+        this.recognizing = false;
+        this.step = 'loadFailed';
+      }
     });
   }
 

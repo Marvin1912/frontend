@@ -72,9 +72,9 @@
                 <span class="list-row__title">{{ summary.groupName }}</span>
               </span>
               <span class="amount">{{ summary.latestPrice | currency:'EUR':'symbol':'1.2-2':'de' }}</span>
-              <span class="ui-badge" [class.ui-badge--amber]="summary.up" [class.ui-badge--green]="!summary.up">
-                <span aria-hidden="true">{{ summary.up ? '▲' : '▼' }}</span>
-                <span class="sr-only">{{ summary.up ? 'gestiegen' : 'gesunken' }}</span>
+              <span class="ui-badge" [class.ui-badge--amber]="summary.change.palette === 'amber'" [class.ui-badge--green]="summary.change.palette === 'green'">
+                <span aria-hidden="true">{{ summary.change.arrow }}</span>
+                <span class="sr-only">{{ summary.change.label }}</span>
                 {{ summary.absPercent | number:'1.0-1':'de' }} %
               </span>
             </button>

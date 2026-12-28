@@ -25,9 +25,9 @@
                 </span>
               }
 
-              <span class="ui-badge trend-badge" [class.ui-badge--amber]="product.up" [class.ui-badge--green]="!product.up">
-                <span aria-hidden="true">{{ product.up ? '▲' : '▼' }}</span>
-                <span class="sr-only">{{ product.up ? 'gestiegen' : 'gesunken' }}</span>
+              <span class="ui-badge trend-badge" [class.ui-badge--amber]="product.change.palette === 'amber'" [class.ui-badge--green]="product.change.palette === 'green'">
+                <span aria-hidden="true">{{ product.change.arrow }}</span>
+                <span class="sr-only">{{ product.change.label }}</span>
                 {{ product.displayPercent | number:'1.1-1':'de' }} %
               </span>
             </button>

@@ -3,7 +3,7 @@ import {NgZone} from '@angular/core';
 import {registerLocaleData} from '@angular/common';
 import localeDe from '@angular/common/locales/de';
 import {HttpTestingController} from '@angular/common/http/testing';
-import {Observable, of} from 'rxjs';
+import {Observable, of, throwError} from 'rxjs';
 import {MatDialog} from '@angular/material/dialog';
 import {Router} from '@angular/router';
 
@@ -117,5 +117,45 @@ describe('ReceiptUploadComponent', () => {
     component.onSave();
 
     expect(component.step).toBe('review');
+  });
+
+  it('loads the saved receipt again instead of asking for a new scan when only loading failed', () => {
+    const upload = vi.spyOn(TestBed.inject(ReceiptService), 'uploadReceipt')
+      .mockReturnValue(of({headers: {get: () => '/receipts/abc'}} as any));
+    const input = document.createElement('input');
+    Object.defineProperty(input, 'files', {value: [new File(['x'], 'bon.jpg')]});
+    const itemsUrl = `${environment.apiUrl}/receipts/abc/items`;
+    const receiptsUrl = `${environment.apiUrl}/receipts`;
+
+    component.onGallerySelected({target: input} as unknown as Event);
+    httpMock.expectOne(receiptsUrl);
+    httpMock.expectOne(itemsUrl).flush('x', {status: 500, statusText: 'Error'});
+    fixture.detectChanges();
+
+    const alert: HTMLElement = fixture.nativeElement.querySelector('[role=alert]');
+    expect(alert.textContent).toContain('Der Bon ist gespeichert');
+    alert.querySelector('button')!.click();
+    httpMock.expectOne(itemsUrl).flush([]);
+    httpMock.expectOne(receiptsUrl).flush([{id: 'abc', receiptDate: '2026-08-21'}]);
+
+    expect(component.step).toBe('review');
+    expect(upload).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks for a new scan when the upload itself failed', () => {
+    vi.spyOn(TestBed.inject(ReceiptService), 'uploadReceipt').mockReturnValue(throwError(() => new Error('x')));
+    const input = document.createElement('input');
+    Object.defineProperty(input, 'files', {value: [new File(['x'], 'bon.jpg')]});
+
+    component.onGallerySelected({target: input} as unknown as Event);
+
+    expect(component.step).toBe('capture');
+    expect(component.cameraError).toContain('erneut versuchen');
+  });
+
+  it.each([0, 1.2345, null])('does not save the quantity %s during the review', quantity => {
+    component.receiptId = 'abc';
+    component.saveItem({id: '1', name: 'Milch', singlePrice: 1, quantity, price: 1} as never);
+    httpMock.expectNone(`${environment.apiUrl}/receipts/abc/items/1`);
   });
 });

@@ -9,6 +9,7 @@ import {ReceiptService} from '../../services/receipt.service';
 import {Receipt} from '../../models/receipt.model';
 import {ProductPriceSummary} from '../../models/price-trend.model';
 import {findSupermarket, SupermarketOption} from '../../models/supermarket';
+import {PriceChange, priceChange} from '../../utils/price-change.util';
 import {openPriceTrendDetail} from '../price-trend-detail/price-trend-detail.component';
 
 const RECENT_RECEIPTS_LIMIT = 3;
@@ -26,7 +27,7 @@ function startOfWeek(date: Date): Date {
 }
 
 interface PriceHighlight extends ProductPriceSummary {
-  up: boolean;
+  change: PriceChange;
   absPercent: number;
 }
 
@@ -63,7 +64,7 @@ export class GroceryHomeComponent implements OnInit {
       this.priceHighlights = [...priceSummaries]
         .sort((a, b) => Math.abs(b.percentChange) - Math.abs(a.percentChange))
         .slice(0, PRICE_HIGHLIGHTS_LIMIT)
-        .map(summary => ({...summary, up: summary.percentChange > 0, absPercent: Math.abs(summary.percentChange)}));
+        .map(summary => ({...summary, change: priceChange(summary.percentChange), absPercent: Math.abs(summary.percentChange)}));
       this.loading = false;
       this.cdr.markForCheck();
     });

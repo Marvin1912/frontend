@@ -69,6 +69,18 @@
     </div>
   }
 
+  @if (step === 'loadFailed') {
+    <div class="ui-container page processing">
+      <div class="ui-empty ui-empty--error" role="alert">
+        <p class="m-0">Der Bon ist gespeichert, konnte aber nicht geladen werden.</p>
+        <button type="button" class="ui-btn ui-btn--orange" (click)="loadReceipt()">
+          <mat-icon aria-hidden="true">refresh</mat-icon>
+          <span>Erneut laden</span>
+        </button>
+      </div>
+    </div>
+  }
+
   @if (step === 'review') {
     <div class="review">
       <div class="review__scroll">
@@ -116,12 +128,12 @@
                     <div class="review-item__row">
                       <label class="field">
                         <span class="ui-input-label">Menge</span>
-                        <input class="ui-input ui-input--orange" type="number" inputmode="decimal" step="0.01" min="0"
+                        <input class="ui-input ui-input--orange" type="number" inputmode="decimal" step="any"
                                [(ngModel)]="item.quantity" (blur)="saveItem(item)" />
                       </label>
                       <label class="field">
                         <span class="ui-input-label">Einzelpreis (€)</span>
-                        <input class="ui-input ui-input--orange" type="number" inputmode="decimal" step="0.01" min="0"
+                        <input class="ui-input ui-input--orange" type="number" inputmode="decimal" step="0.01"
                                [(ngModel)]="item.singlePrice" (blur)="saveItem(item)" />
                       </label>
                       <span class="amount review-item__price">
