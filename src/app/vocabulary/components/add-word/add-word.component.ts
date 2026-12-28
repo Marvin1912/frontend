@@ -123,6 +123,7 @@ export class AddWordComponent implements OnInit {
   public isSaving: WritableSignal<boolean> = signal(false);
   public flashcardLoadFailed: WritableSignal<boolean> = signal(false);
 
+  @ViewChild('searchInput') private searchInput?: ElementRef<HTMLInputElement>;
   @ViewChild('wordFormTranslationEl') private wordFormTranslationEl?: ElementRef<HTMLFormElement>;
   @ViewChild('wordFormEl') private wordFormEl?: ElementRef<HTMLFormElement>;
 
@@ -443,6 +444,7 @@ export class AddWordComponent implements OnInit {
       ? this.vocabularyService.updateFlashcard(flashcard)
       : this.vocabularyService.postFlashcard(flashcard);
 
+    const savedWord = this.wordToShow;
     this.isSaving.set(true);
     observable
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -451,6 +453,10 @@ export class AddWordComponent implements OnInit {
           const message = this.update() ? 'Flashcard updated successfully' : 'Flashcard created successfully';
           this.showSnackBar(message, 10000);
           this.isSaving.set(false);
+          // Another word may have been looked up in the meantime
+          if (!this.update() && this.wordToShow === savedWord) {
+            this.startNextWord();
+          }
         },
         error: err => {
           const action = this.update() ? 'update' : 'creation';
@@ -458,6 +464,22 @@ export class AddWordComponent implements OnInit {
           this.isSaving.set(false);
         }
       });
+  }
+
+  /** Clears the saved word so that it cannot be created twice, and lets the user type the next one. */
+  private startNextWord(): void {
+    this.resetWordState();
+    this.front = null;
+    this.back = null;
+    this.wordToShow = '';
+    this.wordEntries.set([]);
+    this.partsOfSpeech = new Set<string>();
+    this.translation.set('');
+    this.wordForm.reset({deck: this.deck, front: '', back: '', description: ''});
+    this.wordFormTranslation.reset({word: '', context: ''}, {emitEvent: false});
+    this.suggestions.set([]);
+    this.searchControl.setValue('');
+    this.searchInput?.nativeElement.focus();
   }
 
   private focusFirstInvalidControl(formRef?: ElementRef<HTMLFormElement>): void {
