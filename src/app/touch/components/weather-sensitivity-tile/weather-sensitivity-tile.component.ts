@@ -54,8 +54,6 @@ export class WeatherSensitivityTileComponent {
 
   expanded = signal(false);
 
-  // Polls on its own instead of using climate.weatherSensitivity$ so that a
-  // failed request surfaces as an error state rather than an endless loading state.
   view$ = timer(0, SENSITIVITY_REFRESH_MS).pipe(
     switchMap(() => this.climate.getWeatherSensitivity().pipe(
       map(s => this.toView(s)),
