@@ -4,6 +4,7 @@ import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/
 import {MatDialogClose, MatDialogRef} from '@angular/material/dialog';
 import {MatIcon} from '@angular/material/icon';
 import {CurrencyPipe} from '@angular/common';
+import {QUANTITY_ERROR, quantityValidator} from '../../utils/quantity.util';
 
 @Component({
   selector: 'app-receipt-item-add-dialog',
@@ -22,14 +23,17 @@ export class ReceiptItemAddDialogComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
   private dialogRef = inject(MatDialogRef<ReceiptItemAddDialogComponent>);
 
+  readonly quantityError = QUANTITY_ERROR;
+
   form!: FormGroup;
   calculatedPrice = 0;
 
   ngOnInit(): void {
     this.form = this.fb.group({
       name: ['', Validators.required],
-      quantity: [1, [Validators.required, Validators.min(0)]],
-      singlePrice: [0, [Validators.required, Validators.min(0)]]
+      quantity: [1, quantityValidator],
+      // Negative Preise sind Rabattzeilen
+      singlePrice: [0, Validators.required]
     });
 
     this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(v => {

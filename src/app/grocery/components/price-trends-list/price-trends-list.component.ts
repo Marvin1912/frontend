@@ -9,11 +9,13 @@ import {BaseChartDirective} from 'ng2-charts';
 import {catchError, of} from 'rxjs';
 import {ReceiptService} from '../../services/receipt.service';
 import {ProductPriceSummary} from '../../models/price-trend.model';
+import {PriceChange, priceChange} from '../../utils/price-change.util';
 import {openPriceTrendDetail} from '../price-trend-detail/price-trend-detail.component';
 
 /* ui-badge--amber / --green */
 const PRICE_UP_COLOR = '#fbbf24';
 const PRICE_DOWN_COLOR = '#22d35e';
+const PRICE_SAME_COLOR = '#94a3b8';
 const BADGE_ANIMATION_MS = 600;
 
 const SPARKLINE_OPTIONS: ChartConfiguration<'line'>['options'] = {
@@ -36,7 +38,7 @@ const SPARKLINE_OPTIONS: ChartConfiguration<'line'>['options'] = {
 
 interface PriceTrendRow extends ProductPriceSummary {
   sparklineData: ChartConfiguration<'line'>['data'];
-  up: boolean;
+  change: PriceChange;
   displayPercent: number;
 }
 
@@ -70,7 +72,7 @@ export class PriceTrendsListComponent implements OnInit {
         this.products = summaries.map(summary => ({
           ...summary,
           sparklineData: this.buildSparklineData(summary),
-          up: summary.percentChange > 0,
+          change: priceChange(summary.percentChange),
           displayPercent: 0
         }));
         this.loading = false;
@@ -88,7 +90,8 @@ export class PriceTrendsListComponent implements OnInit {
   }
 
   private buildSparklineData(summary: ProductPriceSummary): ChartConfiguration<'line'>['data'] {
-    const color = summary.percentChange > 0 ? PRICE_UP_COLOR : PRICE_DOWN_COLOR;
+    const palette = priceChange(summary.percentChange).palette;
+    const color = palette === 'amber' ? PRICE_UP_COLOR : palette === 'green' ? PRICE_DOWN_COLOR : PRICE_SAME_COLOR;
     return {
       labels: summary.sparklinePrices.map((_, i) => `${i}`),
       datasets: [{

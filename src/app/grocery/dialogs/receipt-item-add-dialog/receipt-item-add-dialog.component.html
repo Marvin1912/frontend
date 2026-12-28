@@ -14,23 +14,23 @@
   <div class="form-grid">
     <div class="field">
       <label class="ui-input-label" for="add-item-quantity">Menge</label>
-      <input id="add-item-quantity" type="number" inputmode="decimal" step="any" min="0" class="ui-input ui-input--orange"
+      <input id="add-item-quantity" type="number" inputmode="decimal" step="any" class="ui-input ui-input--orange"
              formControlName="quantity"
              [attr.aria-invalid]="isInvalid('quantity')"
              [attr.aria-describedby]="isInvalid('quantity') ? 'add-item-quantity-error' : null" />
       @if (isInvalid('quantity')) {
-        <p id="add-item-quantity-error" class="field-error">Muss 0 oder größer sein</p>
+        <p id="add-item-quantity-error" class="field-error">{{ quantityError }}</p>
       }
     </div>
 
     <div class="field">
       <label class="ui-input-label" for="add-item-price">Einzelpreis (€)</label>
-      <input id="add-item-price" type="number" inputmode="decimal" step="0.01" min="0" class="ui-input ui-input--orange"
+      <input id="add-item-price" type="number" inputmode="decimal" step="0.01" class="ui-input ui-input--orange"
              formControlName="singlePrice"
              [attr.aria-invalid]="isInvalid('singlePrice')"
              [attr.aria-describedby]="isInvalid('singlePrice') ? 'add-item-price-error' : null" />
       @if (isInvalid('singlePrice')) {
-        <p id="add-item-price-error" class="field-error">Muss 0 oder größer sein</p>
+        <p id="add-item-price-error" class="field-error">Preis ist erforderlich</p>
       }
     </div>
   </div>

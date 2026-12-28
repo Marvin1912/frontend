@@ -61,4 +61,16 @@ describe('PriceTrendsListComponent', () => {
 
     expect(component.hasProducts).toBe(false);
   });
+
+  it.each([[5, '▲', 'gestiegen'], [-5, '▼', 'gesunken'], [0, '=', 'unverändert']])(
+    'shows a price change of %s %% as %s', (percentChange, arrow, label) => {
+      httpMock.expectOne(`${environment.apiUrl}/receipts/groups`)
+        .flush([{...summaries[0], percentChange, sparklinePrices: [1.19]}]);
+      fixture.detectChanges();
+
+      const badge: HTMLElement = fixture.nativeElement.querySelector('.trend-badge');
+      expect(badge.textContent).toContain(arrow);
+      expect(badge.querySelector('.sr-only')!.textContent).toBe(label);
+      expect(badge.classList.contains('ui-badge--green')).toBe(percentChange < 0);
+    });
 });
