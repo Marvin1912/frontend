@@ -1,6 +1,6 @@
 import {inject, Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
-import {EMPTY, Observable, catchError, shareReplay, switchMap, timer} from 'rxjs';
+import {Observable, catchError, of, shareReplay, switchMap, timer} from 'rxjs';
 import {environment} from '../../../environments/environment';
 import {TemperatureReading} from '../models/temperature-reading.model';
 import {HourlyWeatherForecast, WeatherForecast} from '../models/weather-forecast.model';
@@ -15,23 +15,18 @@ export class ClimateService {
 
   private http = inject(HttpClient);
 
-  readings$: Observable<TemperatureReading[]> = timer(0, 60_000).pipe(
+  /** Emits null if the request failed. */
+  readings$: Observable<TemperatureReading[] | null> = timer(0, 60_000).pipe(
     switchMap(() => this.getReadings().pipe(
-      catchError(() => EMPTY)
+      catchError(() => of(null))
     )),
     shareReplay({bufferSize: 1, refCount: true})
   );
 
-  hourlyForecast$: Observable<HourlyWeatherForecast[]> = timer(0, 10 * 60_000).pipe(
+  /** Emits null if the request failed. */
+  hourlyForecast$: Observable<HourlyWeatherForecast[] | null> = timer(0, 10 * 60_000).pipe(
     switchMap(() => this.getHourlyForecast().pipe(
-      catchError(() => EMPTY)
-    )),
-    shareReplay({bufferSize: 1, refCount: true})
-  );
-
-  weatherSensitivity$: Observable<WeatherSensitivity> = timer(0, 10 * 60_000).pipe(
-    switchMap(() => this.getWeatherSensitivity().pipe(
-      catchError(() => EMPTY)
+      catchError(() => of(null))
     )),
     shareReplay({bufferSize: 1, refCount: true})
   );

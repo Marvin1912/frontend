@@ -78,9 +78,14 @@ describe('BackendComponent', () => {
   });
 
   it('ignores further actions while a request is running', () => {
-    component.backupCostData();
-    component.backupCostData();
-    http.expectOne(`${environment.apiUrl}/export/costs`).flush(null);
+    component.importFile.set(file);
+    component.importAndSaveFile();
+    component.importAndSaveFile();
+    http.expectOne(`${environment.apiUrl}/camt-entries/import`).flush(null);
     expect(component.status()?.kind).toBe('info');
+  });
+
+  it('does not offer the removed cost export', () => {
+    expect(fixture.nativeElement.querySelector('[aria-label="Kosten sichern"]')).toBeNull();
   });
 });

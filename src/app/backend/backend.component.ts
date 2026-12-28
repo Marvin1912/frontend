@@ -4,11 +4,10 @@ import {BookingsDTO} from './model/BookingsDTO';
 import {BookingsComponent} from './bookings/bookings.component';
 import {MatIconModule} from '@angular/material/icon';
 import {environment} from '../../environments/environment';
-import {MatTooltip} from '@angular/material/tooltip';
 import {RouterLink} from '@angular/router';
 import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
 
-type BusyAction = 'upload' | 'import' | 'backup';
+type BusyAction = 'upload' | 'import';
 
 interface StatusMessage {
   kind: 'info' | 'danger';
@@ -21,7 +20,6 @@ interface StatusMessage {
   imports: [
     BookingsComponent,
     MatIconModule,
-    MatTooltip,
     RouterLink,
     MatProgressSpinnerModule
   ],
@@ -82,27 +80,6 @@ export class BackendComponent {
       error: (error) => {
         console.error('Import error:', error);
         this.status.set({kind: 'danger', text: 'Die Datei konnte nicht importiert werden.'});
-        this.busy.set(null);
-      }
-    });
-  }
-
-  backupCostData(): void {
-    if (this.busy()) {
-      return;
-    }
-
-    this.busy.set('backup');
-    this.status.set(null);
-
-    this.http.post(`${environment.apiUrl}/export/costs`, '').subscribe({
-      next: () => {
-        this.status.set({kind: 'info', text: 'Kosten wurden exportiert und hochgeladen.'});
-        this.busy.set(null);
-      },
-      error: (error) => {
-        console.error('Export error:', error);
-        this.status.set({kind: 'danger', text: 'Die Kosten konnten nicht exportiert werden.'});
         this.busy.set(null);
       }
     });

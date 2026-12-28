@@ -16,10 +16,6 @@ export class ExportService {
     return this.http.post(`${this.host}/export/vocabulary`, {});
   }
 
-  exportCosts(): Observable<any> {
-    return this.http.post(`${this.host}/export/costs`, {});
-  }
-
   syncAnki(): Observable<any> {
     return this.http.post(`${this.ankiUrl}/sync`, {});
   }

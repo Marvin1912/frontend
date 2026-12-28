@@ -1,7 +1,7 @@
 import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
 import {AsyncPipe} from '@angular/common';
 import {RouterLink} from '@angular/router';
-import {catchError, combineLatest, map, of, scan, timer} from 'rxjs';
+import {combineLatest, map, scan, startWith, timer} from 'rxjs';
 import {ClimateService} from '../../services/climate.service';
 import {TemperatureReading} from '../../models/temperature-reading.model';
 import {HourlyWeatherForecast} from '../../models/weather-forecast.model';
@@ -35,21 +35,22 @@ export class TouchDashboardComponent {
   private climate = inject(ClimateService);
 
   private ventilation$ = this.climate.readings$.pipe(
-    scan((previous, readings) => ventilationAdvice(readings, previous), new Map<string, VentilationState>())
+    scan((previous, readings) => readings ? ventilationAdvice(readings, previous) : previous, new Map<string, VentilationState>())
   );
 
   view$ = combineLatest([
     this.climate.readings$,
-    this.climate.hourlyForecast$,
+    // The readings are shown even if the forecast is slow or fails
+    this.climate.hourlyForecast$.pipe(startWith(null)),
     this.ventilation$,
     timer(0, ROOM_ROTATION_MS)
   ]).pipe(
-    map(([readings, hourlyForecast, ventilation, tick]) => this.toView(readings, hourlyForecast, ventilation, tick)),
-    catchError(() => of<ClimateView>({status: 'error', hero: null, rooms: [], hourlyForecast: [], ventilation: new Map()}))
+    map(([readings, hourlyForecast, ventilation, tick]) => this.toView(readings, hourlyForecast ?? [], ventilation, tick))
   );
 
-  private toView(readings: TemperatureReading[], hourlyForecast: HourlyWeatherForecast[],
+  private toView(readings: TemperatureReading[] | null, hourlyForecast: HourlyWeatherForecast[],
                  ventilation: ReadonlyMap<string, VentilationState>, tick: number): ClimateView {
+    if (!readings) return {status: 'error', hero: null, rooms: [], hourlyForecast: [], ventilation};
     if (!readings.length) return {status: 'empty', hero: null, rooms: [], hourlyForecast: [], ventilation};
     const hero = readings.find(r => r.location === 'outdoor') ?? null;
     const indoor = readings.filter(r => r.location === 'indoor');
