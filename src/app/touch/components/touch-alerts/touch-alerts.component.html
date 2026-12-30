@@ -1,0 +1,36 @@
+<div class="alerts">
+  <header class="alerts__header">
+    <span class="alerts__title">Alerts</span>
+    <a class="alerts__back" routerLink="/touch">‹ Zurück</a>
+  </header>
+
+  @if (view$ | async; as view) {
+    @if (!view.alerts) {
+      <div class="alerts__placeholder alerts__placeholder--error">Prometheus nicht erreichbar</div>
+    } @else {
+      <ul class="alerts__list">
+        @for (alert of view.alerts; track $index) {
+          <li class="alerts__item" [class.alerts__item--high]="alert.level === 'high'">
+            <div class="alerts__item-header">
+              <span class="alerts__name">{{ alert.name }}</span>
+              @if (alert.severity) {
+                <span class="alerts__severity">{{ alert.severity }}</span>
+              }
+              <span class="alerts__since">seit {{ alert.activeAt | date:'dd.MM. HH:mm' }}</span>
+            </div>
+            @if (alert.summary) {
+              <p class="alerts__summary">{{ alert.summary }}</p>
+            }
+            @if (alert.description) {
+              <p class="alerts__description">{{ alert.description }}</p>
+            }
+          </li>
+        } @empty {
+          <li class="alerts__placeholder">Keine Alerts</li>
+        }
+      </ul>
+    }
+  } @else {
+    <div class="alerts__placeholder">Lädt…</div>
+  }
+</div>

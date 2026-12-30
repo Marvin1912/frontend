@@ -1,0 +1,91 @@
+:host {
+  display: block;
+}
+
+.status {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  height: 48px;
+  background: var(--surface);
+  border: 1px solid var(--border-mid);
+  border-radius: 14px;
+  font-family: 'Outfit', sans-serif;
+  color: var(--text);
+  overflow: hidden;
+}
+
+.status__cpu,
+.status__alerts {
+  --level: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0 1.4rem;
+}
+
+.is-ok   { --level: var(--c-p); }
+.is-warn { --level: var(--c-v); }
+.is-bad  { --level: var(--c-e); }
+
+.status__label {
+  font-size: 0.75rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.status__value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--level);
+}
+
+.status__cpu .status__value {
+  min-width: 3.2rem;
+  text-align: right;
+}
+
+.status__meter {
+  width: 220px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border-mid);
+  overflow: hidden;
+}
+
+.status__meter-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--level);
+  transition: width 0.4s ease-out;
+}
+
+.status__alerts {
+  min-width: 220px;
+  justify-content: flex-end;
+  border-left: 1px solid var(--border);
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.status__alerts:active,
+.status__alerts:focus-visible {
+  background: var(--border);
+  outline: none;
+}
+
+.status__light {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--level);
+}
+
+.status__chevron {
+  font-size: 1.2rem;
+  color: var(--text-muted);
+}

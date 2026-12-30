@@ -9,6 +9,7 @@ import {TemperatureCardComponent} from '../temperature-card/temperature-card.com
 import {PlantsSummaryTileComponent} from '../plants-summary-tile/plants-summary-tile.component';
 import {PortfolioTileComponent} from '../portfolio-tile/portfolio-tile.component';
 import {WeatherSensitivityTileComponent} from '../weather-sensitivity-tile/weather-sensitivity-tile.component';
+import {ServerStatusBarComponent} from '../server-status-bar/server-status-bar.component';
 import {VentilationState, ventilationAdvice} from '../../utils/ventilation.util';
 
 interface ClimateView {
@@ -25,7 +26,7 @@ const VISIBLE_INDOOR_COUNT = 4;
 @Component({
   selector: 'app-touch-dashboard',
   imports: [AsyncPipe, RouterLink, TemperatureCardComponent, PlantsSummaryTileComponent, WeatherSensitivityTileComponent,
-    PortfolioTileComponent],
+    PortfolioTileComponent, ServerStatusBarComponent],
   templateUrl: './touch-dashboard.component.html',
   styleUrl: './touch-dashboard.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush

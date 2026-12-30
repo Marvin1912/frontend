@@ -6,5 +6,6 @@ export const environment = {
   angularVersion: '20.2.8',
   npmVersion: '11.6.2',
   ankiUrl: 'https://anki.geitner.cc',
+  prometheusUrl: 'https://prometheus.geitner.cc',
   portfolioApiUrl: 'https://stock.geitner.cc'
 };
