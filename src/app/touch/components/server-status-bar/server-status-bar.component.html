@@ -1,0 +1,20 @@
+<div class="status">
+  @if (cpu$ | async; as cpu) {
+    <div class="status__cpu" [class]="'is-' + cpu.level">
+      <span class="status__label">Server CPU</span>
+      <span class="status__value">{{ cpu.label }}</span>
+      @if (cpu.percent !== undefined) {
+        <span class="status__meter" aria-hidden="true">
+          <span class="status__meter-fill" [style.width.%]="cpu.percent"></span>
+        </span>
+      }
+    </div>
+  }
+  @if (alerts$ | async; as alerts) {
+    <a class="status__alerts" [class]="'is-' + alerts.level" routerLink="/touch/alerts">
+      <span class="status__light" aria-hidden="true"></span>
+      <span class="status__value">{{ alerts.label }}</span>
+      <span class="status__chevron" aria-hidden="true">›</span>
+    </a>
+  }
+</div>

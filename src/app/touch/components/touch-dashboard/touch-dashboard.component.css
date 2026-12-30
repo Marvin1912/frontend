@@ -1,7 +1,13 @@
+:host {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
 .dashboard {
   flex: 1;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) minmax(180px, 220px);
+  grid-template-rows: minmax(0, 1fr) minmax(180px, 196px) auto;
   gap: 1.25rem;
   padding: 1.25rem;
   overflow: hidden;

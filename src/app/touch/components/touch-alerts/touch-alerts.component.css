@@ -1,0 +1,122 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: 1.25rem;
+}
+
+.alerts {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 1rem;
+  min-height: 0;
+  font-family: 'Outfit', sans-serif;
+  color: var(--text);
+}
+
+.alerts__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.alerts__title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+.alerts__back {
+  display: flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 1.4rem;
+  border: 1px solid var(--border-mid);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.alerts__list {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 0.75rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.alerts__item {
+  --level: var(--c-v);
+  flex-shrink: 0;
+  padding: 0.9rem 1.4rem;
+  background: var(--surface);
+  border: 1px solid var(--border-mid);
+  border-left: 4px solid var(--level);
+  border-radius: 14px;
+}
+
+.alerts__item--high {
+  --level: var(--c-e);
+}
+
+.alerts__item-header {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+.alerts__name {
+  font-size: 1.05rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.alerts__severity {
+  font-size: 0.75rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--level);
+}
+
+.alerts__since {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.alerts__summary,
+.alerts__description {
+  margin: 0.35rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.alerts__description {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.alerts__placeholder {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  border: 1px dashed var(--border-mid);
+  border-radius: 14px;
+  color: var(--text-muted);
+}
+
+.alerts__placeholder--error {
+  color: var(--c-e);
+}
