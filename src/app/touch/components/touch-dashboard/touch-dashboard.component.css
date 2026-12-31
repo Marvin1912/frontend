@@ -7,9 +7,10 @@
 .dashboard {
   flex: 1;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) minmax(180px, 196px) auto;
-  gap: 1.25rem;
-  padding: 1.25rem;
+  /* The middle row follows its content; a fixed maximum would let the tiles overlap the status bar. */
+  grid-template-rows: minmax(0, 1fr) minmax(196px, auto) auto;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
   overflow: hidden;
 }
 
