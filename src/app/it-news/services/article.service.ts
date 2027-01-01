@@ -1,6 +1,6 @@
 import {Injectable} from '@angular/core';
 import {HttpClient, HttpParams} from '@angular/common/http';
-import {Observable} from 'rxjs';
+import {map, Observable} from 'rxjs';
 import {Article, ArticlePage, FeedSource} from '../models/article.model';
 import {environment} from '../../../environments/environment';
 
@@ -23,7 +23,9 @@ export class ArticleService {
     if (source) {
       params = params.set('source', source);
     }
-    return this.http.get<ArticlePage>(`${this.baseUrl}/articles`, {params});
+    // Das Backend lässt leere Listen in der Antwort weg: ohne Treffer fehlt `content`
+    return this.http.get<Omit<ArticlePage, 'content'> & {content?: Article[]}>(`${this.baseUrl}/articles`, {params})
+      .pipe(map(page => ({...page, content: page.content ?? []})));
   }
 
   markAsRead(id: number): Observable<void> {

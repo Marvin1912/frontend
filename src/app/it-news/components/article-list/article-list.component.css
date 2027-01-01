@@ -61,6 +61,23 @@
   }
 }
 
+/* Hinweise und Aktionen */
+.fetch-error {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  margin: 0;
+  font-size: .85rem;
+  color: var(--text);
+}
+
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--ui-space-2);
+}
+
 /* Spinner in Akzentfarbe */
 .ui-empty {
   --mat-progress-spinner-active-indicator-color: var(--c-n);
@@ -89,7 +106,7 @@
   transition: opacity .2s;
 }
 
-/* Beim Nachladen bleibt die Liste stehen, damit Scrollposition und Pagination nicht springen */
+/* Beim Blättern und Aktualisieren bleibt die Liste stehen, damit Scrollposition und Pagination nicht springen */
 .article-list.is-loading {
   opacity: .5;
   pointer-events: none;

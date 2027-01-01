@@ -5,7 +5,7 @@
       <h2 class="ui-panel-label"><span class="ui-panel-dot"></span>Articles</h2>
       <div class="panel-actions">
         @if (!loading && !loadError) {
-          <span class="ui-badge ui-badge--teal">{{ totalElements }} articles</span>
+          <span class="ui-badge ui-badge--teal">{{ totalElements }} {{ totalElements === 1 ? 'article' : 'articles' }}</span>
         }
         <button type="button" class="ui-btn ui-btn--teal" (click)="refreshFeeds()" [disabled]="fetching">
           <mat-icon aria-hidden="true" [class.spin]="fetching">refresh</mat-icon>
@@ -45,10 +45,18 @@
     </div>
   </section>
 
+  @if (fetchError) {
+    <p class="fetch-error" role="alert">
+      <mat-icon aria-hidden="true">error_outline</mat-icon>
+      Feeds could not be refreshed. Please try again later.
+    </p>
+  }
+
   @if (loadError && !loading) {
     <div class="ui-empty ui-empty--error" role="alert">
       <mat-icon aria-hidden="true">error_outline</mat-icon>
       <p class="m-0">Articles could not be loaded</p>
+      <button type="button" class="ui-btn ui-btn--teal" (click)="loadArticles()">Try again</button>
     </div>
   } @else if (articles.length === 0) {
     <div class="ui-empty" role="status">
@@ -57,7 +65,17 @@
         <p class="m-0">Loading articles…</p>
       } @else {
         <mat-icon aria-hidden="true">inbox</mat-icon>
-        <p class="m-0">No articles found. Try refreshing the feeds or adjusting your filters.</p>
+        <p class="m-0">{{ emptyMessage }}</p>
+        @if (!showRead || hasFilter) {
+          <div class="empty-actions">
+            @if (!showRead) {
+              <button type="button" class="ui-btn ui-btn--teal" (click)="showReadArticles()">Show read articles</button>
+            }
+            @if (hasFilter) {
+              <button type="button" class="ui-btn" (click)="resetFilters()">Reset filters</button>
+            }
+          </div>
+        }
       }
     </div>
   } @else {
@@ -93,7 +111,7 @@
     </ul>
   }
 
-  @if (totalPages > 1) {
+  @if (totalPages > 1 && !loadError) {
     <nav class="pagination" aria-label="Pagination">
       <button type="button" class="ui-btn" (click)="prevPage()" [disabled]="currentPage === 0" aria-label="Previous page">
         <mat-icon aria-hidden="true">chevron_left</mat-icon>

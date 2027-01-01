@@ -6,6 +6,9 @@ import {MatCheckboxModule} from '@angular/material/checkbox';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {Article, ArticlePage, FeedSource} from '../../models/article.model';
 import {ArticleService} from '../../services/article.service';
+import {Subscription} from 'rxjs';
+
+const PAGE_SIZE = 20;
 
 @Component({
   selector: 'app-article-list',
@@ -36,6 +39,9 @@ export class ArticleListComponent implements OnInit {
   loading = false;
   loadError = false;
   fetching = false;
+  fetchError = false;
+
+  private articlesRequest?: Subscription;
 
   constructor(
     private articleService: ArticleService,
@@ -61,10 +67,12 @@ export class ArticleListComponent implements OnInit {
     this.loading = true;
     this.loadError = false;
     this.cdr.markForCheck();
-    this.articleService
+    // Antworten zu einem überholten Filter dürfen die Liste nicht mehr überschreiben
+    this.articlesRequest?.unsubscribe();
+    this.articlesRequest = this.articleService
       .getArticles(
         this.currentPage,
-        20,
+        PAGE_SIZE,
         this.selectedCategory || undefined,
         this.selectedSource || undefined,
         this.showRead
@@ -97,16 +105,45 @@ export class ArticleListComponent implements OnInit {
         !this.filteredSources.some(s => s.name === this.selectedSource)) {
       this.selectedSource = '';
     }
-    this.currentPage = 0;
-    this.loadArticles();
+    this.applyFilter();
   }
 
   onSourceChange(): void {
-    this.currentPage = 0;
-    this.loadArticles();
+    this.applyFilter();
   }
 
   onShowReadChange(): void {
+    this.applyFilter();
+  }
+
+  showReadArticles(): void {
+    this.showRead = true;
+    this.applyFilter();
+  }
+
+  resetFilters(): void {
+    this.selectedCategory = '';
+    this.selectedSource = '';
+    this.updateFilteredSources();
+    this.applyFilter();
+  }
+
+  get hasFilter(): boolean {
+    return !!(this.selectedCategory || this.selectedSource);
+  }
+
+  get emptyMessage(): string {
+    const subject = this.showRead ? 'No articles' : 'No unread articles';
+    if (this.selectedSource) {
+      return `${subject} from ${this.selectedSource}`;
+    }
+    return this.selectedCategory ? `${subject} in ${this.selectedCategory}` : subject;
+  }
+
+  /** Lädt die erste Seite neu; die bisherigen Artikel passen nicht mehr zum Filter und verschwinden sofort. */
+  private applyFilter(): void {
+    this.articles = [];
+    this.totalPages = 0;
     this.currentPage = 0;
     this.loadArticles();
   }
@@ -119,6 +156,11 @@ export class ArticleListComponent implements OnInit {
       if (!this.showRead) {
         this.articles = this.articles.filter(a => a.id !== article.id);
         this.totalElements--;
+        if (this.articles.length === 0 && this.totalElements > 0) {
+          // Nachrückende Artikel laden; war es die letzte Seite, auf die neue letzte zurückgehen
+          this.currentPage = Math.min(this.currentPage, Math.ceil(this.totalElements / PAGE_SIZE) - 1);
+          this.loadArticles();
+        }
       }
       this.cdr.markForCheck();
     });
@@ -140,6 +182,7 @@ export class ArticleListComponent implements OnInit {
 
   refreshFeeds(): void {
     this.fetching = true;
+    this.fetchError = false;
     this.cdr.markForCheck();
     this.articleService.triggerFetch().subscribe({
       next: () => {
@@ -149,6 +192,7 @@ export class ArticleListComponent implements OnInit {
       },
       error: () => {
         this.fetching = false;
+        this.fetchError = true;
         this.cdr.markForCheck();
       }
     });
